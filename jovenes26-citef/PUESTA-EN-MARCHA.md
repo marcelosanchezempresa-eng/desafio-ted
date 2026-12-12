@@ -231,3 +231,23 @@ Cada docente crea su propia contraseña la primera vez, **solo si su correo est�
 Respeta las direcciones web y los correos.
 
 **Es un borrador:** el documento lo dice al comienzo. Conviene leerlo y ajustarlo en Word antes de enviarlo.
+
+## Situación de cada participante
+En **Configuración → Estudiantes**, cada participante tiene una situación y la fecha desde la que rige.
+
+**Las cuatro situaciones**
+- 🟢 **Sigue en el curso.**
+- 💼 **Consiguió trabajo.**
+- 🎓 **En pasantía laboral.**
+- ⚪ **Se desvinculó.**
+
+**Desde Registrar clase:** la coordinación también puede cambiarla en la tarjeta del participante, con «Guardar situación». Los docentes no la ven ni la cambian.
+
+**Qué cambia en la app**
+- **Registrar clase, Hitos y Evaluaciones:** quien no sigue en el curso sale de la lista. Al pie aparece el resumen «No asisten (n)», con la situación de cada uno.
+- **Asistencia:** desde la fecha indicada, a quien consiguió trabajo o está en pasantía no se le cuentan inasistencias. Esos días figuran como justificados y no bajan su porcentaje.
+- **Listas de asistencia:** usan los códigos TR (trabajo), PA (pasantía) y DV (desvinculado).
+- **Ranking:** quienes trabajan o están en pasantía aparecen aparte, en «No compiten por las pasantías».
+- **Ficha:** muestra la situación con su fecha.
+- **Informe integrado del grupo:** lo menciona.
+- **Fecha futura:** si la fecha todavía no llegó, la persona sigue en la lista hasta ese día.

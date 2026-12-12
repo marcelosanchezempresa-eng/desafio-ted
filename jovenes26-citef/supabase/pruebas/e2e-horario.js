@@ -11,7 +11,7 @@ const b=await chromium.launch();const errs=[];let fa=0;const ok=(c,m)=>{console.
 async function abrir(email,w=1280,h=900){const ctx=await b.newContext({viewport:{width:w,height:h},locale:"es-UY",deviceScaleFactor:2,acceptDownloads:true});
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:"text/javascript",body:MOCK}));
   await ctx.addInitScript(e=>{try{localStorage.clear();localStorage.setItem("mockEmail",e)}catch(x){}},email);
-  const p=await ctx.newPage();p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1300);return p}
+  const p=await ctx.newPage();if(process.env.FECHA) await p.clock.setFixedTime(new Date(process.env.FECHA+"T10:00:00-03:00"));p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1300);return p}
 async function irA(P,l){for(let i=0;i<12&&!(await P.locator(`.hz-week[data-lunes="${l}"]`).count());i++){const cur=await P.locator(".hz-week").first().getAttribute("data-lunes");await P.click(cur>l?"#hz-prev":"#hz-next");await P.waitForTimeout(150);}}
 const H=async k=>((await pool.query("select data->'horario'->$1 v from config",[k])).rows[0]||{}).v;
 console.log("1) Docente: horario y próxima clase");

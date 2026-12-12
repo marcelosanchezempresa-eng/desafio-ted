@@ -18,7 +18,7 @@ const b=await chromium.launch();const errs=[];let fa=0;const ok=(c,m)=>{console.
 async function abrir(email,w=430,h=900){const ctx=await b.newContext({viewport:{width:w,height:h},locale:"es-UY",deviceScaleFactor:2});
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:"text/javascript",body:MOCK}));
   await ctx.addInitScript(e=>{try{localStorage.clear();localStorage.setItem("mockEmail",e)}catch(x){}},email);
-  const p=await ctx.newPage();p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1500);return p}
+  const p=await ctx.newPage();if(process.env.FECHA) await p.clock.setFixedTime(new Date(process.env.FECHA+"T10:00:00-03:00"));p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1500);return p}
 console.log("1) Ranking honesto");
 const C=await abrir("coord@ej.uy",1000);await C.click("[data-tab=ranking]");await C.waitForTimeout(300);
 await C.selectOption("#k-tipo","curso");await C.waitForTimeout(400);

@@ -12,7 +12,7 @@ async function abrir(email,w=430,scheme="light"){const ctx=await b.newContext({v
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:"text/javascript",body:MOCK}));
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/docx/,r=>r.fulfill({contentType:"text/javascript",body:DOCX}));
   await ctx.addInitScript(e=>{try{localStorage.clear();localStorage.setItem("mockEmail",e)}catch(x){}},email);
-  const p=await ctx.newPage();p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1300);return p}
+  const p=await ctx.newPage();if(process.env.FECHA) await p.clock.setFixedTime(new Date(process.env.FECHA+"T10:00:00-03:00"));p.on("pageerror",e=>errs.push(e.message));await p.goto("http://localhost:8765/");await p.waitForTimeout(1300);return p}
 console.log("1) Pantalla de inicio");
 const L=await abrir("lect@ej.uy");
 ok((await L.textContent("#h-saludo")).includes("Marcelo"),"saludo: «"+await L.textContent("#h-saludo")+"» · "+await L.textContent("#hero-fecha"));
