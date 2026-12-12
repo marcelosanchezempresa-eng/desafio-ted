@@ -58,4 +58,17 @@ const fa2=ta.split("\n").find(x=>x.startsWith("Bruno Ejemplo"))||"";console.log(
 const [d3]=await Promise.all([C.waitForEvent("download",{timeout:30000}),C.click("#i-igword")]);const iw=OUT+"sit-integrado.docx";await d3.saveAs(iw);
 const ti=execFileSync("python3",["-I","-c","import docx,sys\nprint('\\n'.join(p.text for p in docx.Document(sys.argv[1]).paragraphs))",iw]).toString();
 const fr=ti.split("\n").find(x=>x.startsWith("El grupo"))||"";console.log("    "+fr);ok(fr.includes("un componente registró valoraciones")&&fr.includes("Además, un participante consiguió trabajo durante el proceso, otros dos realizan una pasantía laboral y otro se desvinculó"),"el informe integrado lo menciona con buena redacción");
+console.log("5) Asistencia irregular: la lista depende de la fecha y «Vino a esta clase»");
+const L2=await abrir("lect@ej.uy");await L2.selectOption("#r-comp","lectoescritura");await L2.fill("#r-fecha","2026-11-19");await L2.dispatchEvent("#r-fecha","change");await L2.waitForTimeout(500);
+const n19=await L2.$$eval("#r-list .stu-head .name",x=>x.map(n=>n.textContent));ok(n19.some(n=>n.startsWith("Bruno"))&&!n19.some(n=>n.startsWith("Diego")),"en una clase del 19/11 Bruno (trabajo desde el 20/11) todavía aparece; Diego (desvinculado) no");
+await L2.fill("#r-fecha","2026-11-26");await L2.dispatchEvent("#r-fecha","change");await L2.waitForTimeout(500);
+ok(!(await L2.locator("#r-list .stu-head",{hasText:"Bruno"}).count())&&await L2.locator('#r-list [data-vino="e1"]').count()===1,"el 26/11 Bruno está en «No asisten», con el botón «Vino a esta clase»");
+await L2.click('#r-list [data-vino="e1"]');await L2.waitForTimeout(500);
+ok(await L2.locator("#r-list .stu-head",{hasText:"Bruno"}).count()===1&&(await L2.textContent("#r-list .no-asisten")).indexOf("Bruno")<0,"al tocarlo, Bruno pasa a la lista: «"+await L2.textContent("#r-status")+"»");
+await L2.locator('.stu[open-card] .dim[data-k="as"] .lvl[data-l="v"]').first().click();await L2.waitForTimeout(1500);
+const r26=(await pool.query("select ev->'e1' x from clases where id='2026-11-26_lectoescritura'")).rows[0];ok(r26&&r26.x&&r26.x.as==="v","se guardó su asistencia del 26/11");
+const L3=await abrir("lect@ej.uy");await L3.selectOption("#r-comp","lectoescritura");await L3.fill("#r-fecha","2026-11-26");await L3.dispatchEvent("#r-fecha","change");await L3.waitForTimeout(500);
+ok(await L3.locator("#r-list .stu-head",{hasText:"Bruno"}).count()===1,"al volver a abrir esa clase, Bruno sigue en la lista porque tiene registro");
+await L3.click("[data-tab=ficha]");await L3.selectOption("#f-est","e1");await L3.waitForTimeout(400);
+const fk=await L3.textContent("#f-body");ok(/26\/11/.test(fk)||/3\s*registro|registros/.test(fk),"su participación del 26/11 cuenta en la ficha");
 console.log("errores JS:",errs.length?errs:"ninguno");console.log(fa?fa+" FALLAS":"TODO OK");await b.close();await pool.end();process.exit(fa?1:0)})();

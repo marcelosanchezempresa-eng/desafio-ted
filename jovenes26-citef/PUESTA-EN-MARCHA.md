@@ -251,3 +251,7 @@ En **Configuración → Estudiantes**, cada participante tiene una situación y 
 - **Ficha:** muestra la situación con su fecha.
 - **Informe integrado del grupo:** lo menciona.
 - **Fecha futura:** si la fecha todavía no llegó, la persona sigue en la lista hasta ese día.
+- **La lista depende de la fecha de la clase:** al registrar una clase anterior a la fecha de la situación, la persona aparece normalmente.
+- **«Vino a esta clase»:** si alguien que trabaja, está en pasantía o se desvinculó viene a una clase, se toca ese botón en «No asisten» y se registra como a los demás. Su participación cuenta, y al reabrir esa clase sigue en la lista.
+
+**La app nunca cambia la situación sola.** Muchas inasistencias no significan desvinculación: quien viene de forma irregular sigue como «Sigue en el curso», con sus faltas a la vista en el Semáforo. Solo la coordinación marca otra situación, cuando está confirmada.

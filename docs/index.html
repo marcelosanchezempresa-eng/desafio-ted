@@ -792,7 +792,7 @@ function stats(pv,compId){
     if(!c.fecha||!inPeriod(c.fecha,pv)) return;
     if(compId&&compId!=="all"&&c.comp!==compId) return;
     const ev=c.ev||{};
-    for(const sid in ev){ const s=res[sid]; if(!s||justificadoEn(sid,c.fecha)) continue; const e=ev[sid]; let any=false;
+    for(const sid in ev){ const s=res[sid]; const e=ev[sid]; if(!s||(justificadoEn(sid,c.fecha)&&e.as!=="v"&&e.as!=="a")) continue; let any=false;
       DIMS.forEach((d,i)=>{const l=e[d.k]; if(l==="v"||l==="a"||l==="r"){s.dims[i][l]++;any=true}});
       if(any||e.j) {s.n++; s.recs.push({fecha:c.fecha,comp:c.comp,e});}
     }
@@ -940,7 +940,7 @@ function renderRegistrar(){
   const list=$("#r-list");
   if(!cfg.estudiantes.length){setHTML(list,`<div class="panel empty"><h3>Todavía no hay estudiantes cargados</h3><p>La coordinación los agrega en <b>Configuración</b>. Después cada docente elige su componente y evalúa aquí, en la misma clase.</p></div>`);return}
   // La estructura (tarjetas y botones) solo se arma cuando cambia la clase, la lista o la tarjeta abierta.
-  setHTML(list,activos().map((s,i)=>{
+  setHTML(list,listaReg().map((s,i)=>{
     const open=openCard===s.id;
     return `<div class="stu" ${open?"open-card":""} data-sid="${esc(s.id)}">
       <button class="stu-head" type="button" aria-expanded="${open}"><span class="n">${i+1}</span>${avatar(s.id)}<span class="name">${esc(s.nombre)}</span><span class="sum" aria-hidden="true">${DIMS.map(d=>`<span class="dot" data-k="${d.k}" title="${esc(d.n)}"></span>`).join("")}</span><span class="chev" aria-hidden="true">▾</span></button>
@@ -950,9 +950,9 @@ function renderRegistrar(){
           <div class="desc"></div></div>`).join("")}
         <div class="field"><label for="obs-${esc(s.id)}">Observación (opcional, visible para coordinación)</label><textarea id="obs-${esc(s.id)}" class="obs" placeholder="Ej.: avisó por WhatsApp a la coordinación que llegaba tarde"></textarea></div>
         ${canAdmin?`<div class="sit-edit"><div class="field"><label for="sit-${esc(s.id)}">Situación (coordinación)</label><select id="sit-${esc(s.id)}" data-sit>${Object.entries(SIT).map(([k,v])=>`<option value="${k}"${sitDe(s)===k?" selected":""}>${v.ic} ${v.t}</option>`).join("")}</select></div><div class="field"><label for="sitd-${esc(s.id)}">Desde</label><input type="date" id="sitd-${esc(s.id)}" data-sit-desde value="${esc(s.desde||$("#r-fecha").value||todayStr())}"></div><button type="button" class="btn" data-sit-ok="${esc(s.id)}">Guardar situación</button></div>`:""}
-        <div class="stu-foot"><button type="button" class="btn primary next">${i<activos().length-1?"Siguiente estudiante →":"Terminar"}</button></div>
+        <div class="stu-foot"><button type="button" class="btn primary next">${i<listaReg().length-1?"Siguiente estudiante →":"Terminar"}</button></div>
       </div>`:""}
-    </div>`}).join("")+noAsistenHTML());
+    </div>`}).join("")+noAsistenHTML($("#r-fecha").value,true));
   paintRegistrar();
 }
 // Pinta el estado (colores, botones apretados, textos) sobre la estructura existente, sin reemplazarla.
@@ -968,17 +968,17 @@ function paintRegistrar(){
     const ta=card.querySelector(".obs"); if(ta&&document.activeElement!==ta) ta.value=e.obs||"";
     card.classList.toggle("done",completo(e));
   });
-  const hechos=activos().filter(s=>completo(ev[s.id]||{})).length;
-  $("#r-prog i").style.width=(activos().length?hechos/activos().length*100:0)+"%";
+  const hechos=listaReg().filter(s=>completo(ev[s.id]||{})).length;
+  $("#r-prog i").style.width=(listaReg().length?hechos/listaReg().length*100:0)+"%";
   const st=$("#r-status").textContent;
   if(!st.startsWith("Guard")&&!st.startsWith("No se")&&!st.startsWith("Asist")){
-    const n=activos().filter(s=>completo(ev[s.id]||{})).length;
-    status(c.fecha?`Evaluación completa: ${n} de ${activos().length} estudiantes.`:"Clase sin registros todavía. Toque un nombre para evaluar.");}
+    const n=listaReg().filter(s=>completo(ev[s.id]||{})).length;
+    status(c.fecha?`Evaluación completa: ${n} de ${listaReg().length} estudiantes.`:"Clase sin registros todavía. Toque un nombre para evaluar.");}
 }
 $("#r-list").addEventListener("click",ev=>{
   const card=ev.target.closest(".stu"); if(!card) return; const sid=card.dataset.sid;
   if(ev.target.closest(".stu-head")){openCard=openCard===sid?null:sid;renderRegistrar();return}
-  if(ev.target.closest(".next")){const i=activos().findIndex(s=>s.id===sid), nx=activos()[i+1];
+  if(ev.target.closest(".next")){const i=listaReg().findIndex(s=>s.id===sid), nx=listaReg()[i+1];
     openCard=nx?nx.id:null; renderRegistrar();
     const el=nx&&document.querySelector(`.stu[data-sid="${CSS.escape(nx.id)}"]`); if(el) window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-$("header.top").offsetHeight-8,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
     return}
@@ -1000,7 +1000,7 @@ $("#r-todos").onclick=()=>{
   if(!cfg.estudiantes.length||!$("#r-comp").value) return;
   if(antesDelInicio($("#r-fecha").value)){status("El curso comienza el "+fmt(cfg.inicio)+": no se registran clases antes de esa fecha.");return}
   const ev=((clases[clsId()]||{}).ev)||{};
-  activos().forEach(s=>{const e=ev[s.id]||{}; if(blank(e.as)&&!e.j) setEval(s.id,{as:"v"})});
+  listaReg().forEach(s=>{const e=ev[s.id]||{}; if(blank(e.as)&&!e.j) setEval(s.id,{as:"v"})});
   status("Asistencia en verde para quienes no tenían dato. Corrija a quienes llegaron tarde o faltaron.");
 };
 $("#r-fecha").onchange=()=>{openCard=null;status("");renderRegistrar()};
@@ -1806,14 +1806,23 @@ function semaforoDe(instId,comp,sid){const {pv}=periodo(instId), s=stats(pv,comp
 // Situación de cada participante. «desde»: fecha desde la que rige (si es futura, todavía cuenta como activo).
 const SIT={activo:{t:"Sigue en el curso",ic:"🟢"},trabajo:{t:"Consiguió trabajo",ic:"💼",just:1,cod:"TR"},pasantia:{t:"En pasantía laboral",ic:"🎓",just:1,cod:"PA"},desvinculado:{t:"Se desvinculó",ic:"⚪",cod:"DV"}};
 const sitDe=e=>SIT[e&&e.estado]?e.estado:"activo";
-const rigeSit=e=>sitDe(e)!=="activo"&&!(e.desde&&e.desde>todayStr());
+const rigeSitEn=(e,f)=>sitDe(e)!=="activo"&&!(e.desde&&e.desde>(f||todayStr()));
+const rigeSit=e=>rigeSitEn(e,todayStr());
 const activos=()=>cfg.estudiantes.filter(e=>!rigeSit(e));
 const ausentesSit=()=>cfg.estudiantes.filter(e=>rigeSit(e));
 // Desde la fecha indicada, a quien consiguió trabajo o está en pasantía no se le cuentan inasistencias.
 const justificadoEn=(sid,fecha)=>{const e=cfg.estudiantes.find(x=>x.id===sid); return !!(e&&SIT[sitDe(e)].just&&e.desde&&fecha>=e.desde);};
 const sitTxt=e=>{const k=sitDe(e); return SIT[k].ic+" "+SIT[k].t+(e.desde?` desde el ${fmt(e.desde)}`:"");};
-function noAsistenHTML(){ const a=ausentesSit(); if(!a.length) return "";
-  return `<div class="no-asisten"><b>No asisten (${a.length})</b> · no hace falta registrarlos<ul>${a.map(e=>`<li>${avatar(e.id,"sm")}<span>${esc(e.nombre)}</span><span class="muted">${esc(sitTxt(e))}</span></li>`).join("")}</ul></div>`; }
+// Registrar clase: quienes rigen en la fecha de la clase salen de la lista, salvo que vengan (o ya tengan registro ese día).
+const regExtra=new Set();
+function listaReg(){ const f=$("#r-fecha").value||todayStr(), c=$("#r-comp").value, ev=((clases[f+"_"+c]||{}).ev)||{};
+  return cfg.estudiantes.filter(e=>!rigeSitEn(e,f)||ev[e.id]||regExtra.has(f+"|"+c+"|"+e.id)); }
+function noAsistenHTML(fecha,boton){ const f=fecha||todayStr(), enLista=boton?new Set(listaReg().map(e=>e.id)):new Set();
+  const a=cfg.estudiantes.filter(e=>rigeSitEn(e,f)&&!enLista.has(e.id)); if(!a.length) return "";
+  return `<div class="no-asisten"><b>No asisten (${a.length})</b> · no hace falta registrarlos${boton?". Si alguno viene, tocá «Vino a esta clase».":""}<ul>${a.map(e=>`<li>${avatar(e.id,"sm")}<span>${esc(e.nombre)}</span><span class="muted">${esc(sitTxt(e))}</span>${boton?`<button type="button" class="btn sm" data-vino="${esc(e.id)}">Vino a esta clase</button>`:""}</li>`).join("")}</ul></div>`; }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-vino]"); if(!b) return; const f=$("#r-fecha").value||todayStr(), c=$("#r-comp").value, sid=b.dataset.vino;
+  regExtra.add(f+"|"+c+"|"+sid); openCard=sid; renderRegistrar(); status(`${nameOf(sid)} se agregó a la lista de esta clase: registralo como a los demás.`);
+  const el=document.querySelector(`#r-list .stu[data-sid="${CSS.escape(sid)}"]`); if(el) el.scrollIntoView({block:"center",behavior:"smooth"}); });
 const instancias=()=>(cfg.instancias||[]).filter(i=>i.nombre);
 const instOf=id=>instancias().find(i=>i.id===id)||{};
 const tipoDe=inst=>({diagnostico:1,final:1}[inst.tipo]?inst.tipo:"general");
