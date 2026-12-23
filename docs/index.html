@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Semáforo Jóvenes 26</title>
@@ -1008,6 +1009,8 @@ $("#r-comp").onchange=()=>{sp("r-comp",$("#r-comp").value);openCard=null;status(
 
 // ---------- Hitos ----------
 function hStatus(t){const el=$("#h-estatus"); if(el) el.textContent=t}
+// Evaluados de un hito: solo quienes siguen en el curso (para que el contador nunca supere el total).
+const evaluadosHito=h=>activos().filter(s=>!blank(((h.ev||{})[s.id]||{}).l)).length;
 function renderHitos(){
   compSelect($("#h-comp"),todayStr(),false,true);
   const comp=$("#h-comp").value, list=$("#h-list");
@@ -1015,7 +1018,7 @@ function renderHitos(){
   if(selHito&&!hitos[selHito]) selHito=null;
   if(selHito&&hitos[selHito].comp!==comp) selHito=null;
   const total=activos().length, hoy=todayStr();
-  setHTML(list,hs.length?hs.map(([id,h])=>{const n=Object.values(h.ev||{}).filter(e=>e&&!blank(e.l)).length, venc=h.fecha&&h.fecha<hoy&&n<total;
+  setHTML(list,hs.length?hs.map(([id,h])=>{const n=evaluadosHito(h), venc=h.fecha&&h.fecha<hoy&&n<total;
     return `<button type="button" class="hito" data-id="${esc(id)}" aria-current="${selHito===id}"><span class="hn">${esc(h.nombre)}<br><span class="hm">${esc(TIPOS[h.tipo]||"")}</span></span><span class="hm num">${h.fecha?fmt(h.fecha):"sin fecha"}</span><span class="pill ${n>=total?"v":venc?"r":""}">${n}/${total}</span></button>`}).join("")
     :'<p class="muted">Este componente todavía no tiene hitos. Cree uno abajo o elija uno sugerido.</p>');
   const sug=(SUGERIDOS[comp]||[]).filter(([n])=>!hs.some(([,h])=>h.nombre===n));
@@ -1044,11 +1047,18 @@ function renderHitoEval(){
 $("#h-comp").onchange=()=>{sp("h-comp",$("#h-comp").value);selHito=null;delAsk=false;renderHitos()};
 $("#h-list").addEventListener("click",e=>{const b=e.target.closest(".hito"); if(!b) return; selHito=b.dataset.id; delAsk=false; renderHitos();});
 $("#h-sug").addEventListener("click",e=>{const b=e.target.closest(".chip"); if(!b) return; $("#h-nombre").value=b.dataset.n; $("#h-tipo").value=b.dataset.t; $("#h-fecha").focus(); $("#h-cstatus").textContent="Ponga la fecha de entrega y toque «Crear hito».";});
+// Hitos parecidos del mismo componente: calificar los dos haría contar doble el mismo trabajo.
+const palabrasHito=t=>[...new Set(String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>3||/^\d+$/.test(x)))];
+const hitoParecido=(comp,nombre)=>{const a=palabrasHito(nombre); return a.length?Object.values(hitos).find(h=>{if(h.comp!==comp) return false; const b=palabrasHito(h.nombre), n=a.filter(x=>b.includes(x)).length; return n&&n*2>=Math.min(a.length,b.length)&&!a.some(x=>/^\d+$/.test(x)&&!b.includes(x))}):null};
+let hitoAvisado="";
 $("#h-crear").onclick=async()=>{
   const nombre=$("#h-nombre").value.trim(), fecha=$("#h-fecha").value, comp=$("#h-comp").value;
   if(!sb) return; if(!comp){$("#h-cstatus").textContent="Elija un componente.";return}
   if(!nombre||!fecha){$("#h-cstatus").textContent="El hito necesita nombre y fecha de entrega.";return}
   if(antesDelInicio(fecha)){$("#h-cstatus").textContent="La fecha de entrega no puede ser anterior al inicio del curso ("+fmt(cfg.inicio)+").";return}
+  const par=hitoParecido(comp,nombre), claveAviso=comp+"|"+nombre+"|"+fecha;
+  if(par&&hitoAvisado!==claveAviso){hitoAvisado=claveAviso;$("#h-cstatus").textContent=`Ya hay un hito parecido: «${par.nombre}»${par.fecha?" ("+fmt(par.fecha)+")":""}. Si es el mismo trabajo, use ese, porque contaría doble. Si es otro, toque «Crear hito» de nuevo.`;return}
+  hitoAvisado="";
   const id=fecha+"_"+comp+"_"+uid("h");
   const data={id,comp,nombre,tipo:$("#h-tipo").value,fecha,ev:{},autor:myId,editado_por:myId};
   $("#h-cstatus").textContent="Creando…";
@@ -1086,7 +1096,7 @@ function renderSemaforo(){
   const hoy=todayStr();
   const cov=cfg.componentes.filter(c=>comp==="all"||c.id===comp).map(c=>{
     const n=Object.values(clases).filter(x=>x.comp===c.id&&inPeriod(x.fecha,pv)).length;
-    const hv=Object.values(hitos).filter(h=>h.comp===c.id&&inPeriod(h.fecha,pv)), pend=hv.filter(h=>h.fecha<hoy&&Object.values(h.ev||{}).filter(e=>e&&e.l).length<cfg.estudiantes.length).length;
+    const hv=Object.values(hitos).filter(h=>h.comp===c.id&&inPeriod(h.fecha,pv)), pend=hv.filter(h=>h.fecha<hoy&&evaluadosHito(h)<activos().length).length;
     return `${c.nombre}: ${n} clase${n===1?"":"s"}${hv.length?`, ${hv.length} hito${hv.length===1?"":"s"}${pend?` (${pend} sin completar)`:""}`:""}`});
   $("#s-cov").textContent=cov.length?"Registros del período · "+cov.join(" · "):"";
 }
