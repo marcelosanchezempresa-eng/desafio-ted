@@ -1078,7 +1078,7 @@ function cvPanel(h){
   const {m,sueltos}=cvPorEst(), A=activos(), con=A.filter(s=>m[s.id]), n=con.filter(s=>blank(((h.ev||{})[s.id]||{}).l)).length;
   return `<div class="cvpanel"><p style="margin:0 0 8px"><b>CV del armador:</b> ${con.length} de ${A.length} participantes lo guardaron.</p>
     <div class="row"><label for="cv-dia">Fecha de entrega</label><input type="date" id="cv-dia" value="${esc(cvDia[selHito]||h.fecha||"")}" style="width:auto"><button class="btn" type="button" id="cv-act">Actualizar</button>
-    ${n&&!soloLectura?`<button class="btn primary" type="button" id="cv-aplicar">Poner los ${n} colores sugeridos</button>`:""}</div>
+    ${n&&!soloLectura?`<button class="btn primary" type="button" id="cv-aplicar">${n===1?"Poner el color sugerido que falta":`Poner los ${n} colores sugeridos`}</button>`:""}</div>
     <p class="note" style="margin:8px 0 0">El color sale de la fecha, las partes completas y las casillas «Resuelto» que marcó cada participante. No evalúa la calidad del CV: ábralo antes de decidir. Los colores que usted ya puso no cambian.</p>
     ${sueltos.length?`<p style="margin:10px 0 4px"><b>CV sin participante reconocido.</b> Elija de quién es cada uno:</p>${sueltos.map(e=>`<div class="row" style="margin:4px 0"><span>${esc(e.nombre||"(sin nombre)")}</span><select data-cvasig="${esc(e.id)}" aria-label="Participante de este CV"><option value="">Elegir…</option>${A.map(s=>`<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join("")}</select></div>`).join("")}`:""}</div>`;
 }
